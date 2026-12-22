@@ -446,10 +446,10 @@ function fillAbout() {
   if (i?.b) { const im = new Image(); im.alt = ''; im.onload = () => im.classList.add('in'); im.src = `${IMG}w1280${i.b}`; b.append(im); }
   const ext = (url, t) => { const x = h('a', '', t); x.href = url; x.target = '_blank'; x.rel = 'noopener'; return x; };
   const name = h('h2', '', f.film); name.id = 'filmname';
-  a.replaceChildren(name, h('p', 'dim', [f.also_known_as, f.director, f.country, f.year].filter(Boolean).join(', ')),
+  a.replaceChildren(...[name, h('p', 'dim', [f.also_known_as, f.director, f.country, f.year].filter(Boolean).join(', ')),
     h('div', 'facts', ...[mins(f.minutes || i?.m), f.age, f.genres].filter(Boolean).map((t) => h('span', '', t)), i && i.n >= 20 ? h('span', 'score', h('b', '', i.r.toFixed(1)), ` on TMDB, ${many(i.n, 'vote')}`) : null),
     i?.o ? h('p', 'over', i.o) : null, i?.c?.length ? h('p', 'dim', `With ${i.c.join(', ')}`) : null,
-    h('div', 'facts', i?.t && /^[\w-]+$/.test(i.t) ? ext(`https://www.youtube.com/watch?v=${i.t}`, 'Trailer') : null, i ? ext(`https://www.themoviedb.org/movie/${i.id}`, 'TMDB') : null, ext(f.link, 'Cinebel')));
+    h('div', 'facts', i?.t && /^[\w-]+$/.test(i.t) ? ext(`https://www.youtube.com/watch?v=${i.t}`, 'Trailer') : null, i ? ext(`https://www.themoviedb.org/movie/${i.id}`, 'TMDB') : null, ext(f.link, 'Cinebel'))].filter(Boolean));
 }
 function drawFilm() {
   const {id} = openFilm, all = fits().filter((r) => r.film_id === id), base = all.length ? all : ROWS.filter((r) => r.film_id === id && r.at >= now), days = group(base, (r) => r.date);
