@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brussels cinema</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap">
+<style>
+/* House lights down: the page has no colour of its own, the posters bring all of it. Chosen = lit. */
+:root{color-scheme:dark;--dark:#131314;--seat:#1e1e20;--rail:#343437;--dim:#a5a4a0;--lit:#f2efe8;--ink:#131314;--bad:#ff9a8a;--gut:clamp(16px,3.2vw,44px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--dark);color:var(--lit);font:400 15px/1.45 Archivo,"Arial Narrow",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+button:disabled{cursor:default;opacity:.35}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--lit);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+.dim{color:var(--dim)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* top */
+.top{padding:20px var(--gut) 0}
+.name{font-weight:500;font-size:16px;color:var(--dim)}
+.date{font-weight:640;font-stretch:72%;font-size:clamp(40px,6vw,76px);line-height:.95;letter-spacing:-.015em;margin:6px 0 8px;text-wrap:balance}
+.date:focus{outline:none}
+.days{display:flex;gap:2px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
+.day{flex:1 0 58px;max-width:108px;padding:9px 11px 10px;line-height:1.2}
+.day b{display:block;font-weight:560;font-stretch:80%;font-size:25px}
+.day:hover:not(:disabled){background:var(--seat)}
+.day[aria-pressed=true]{background:var(--lit);color:var(--ink)}
+.day.later{position:relative;flex-grow:1.4}
+.day.later select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.day.later select option{color:var(--lit);background:var(--seat)}
+.day.later:focus-within{outline:2px solid var(--lit);outline-offset:-2px}
+.day.word b{font-size:17px;line-height:30px;font-weight:500;font-stretch:100%}
+
+/* bar: stays in reach while you scroll the posters */
+.bar{position:sticky;top:0;z-index:5;background:var(--dark);padding:12px var(--gut);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl{height:40px;padding:0 13px;background:var(--seat);border-radius:3px;white-space:nowrap}
+.ctl:hover{background:var(--rail)}
+.ctl[aria-pressed=true],select.ctl.on,.ctl.on{background:var(--lit);color:var(--ink)}
+select.ctl{appearance:none;border:0;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23908f8b' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+select.ctl option{background:var(--seat);color:var(--lit)}
+input.ctl{border:0;flex:1 1 200px;max-width:380px}
+input.ctl::placeholder{color:var(--dim);opacity:1}
+.views{display:flex;gap:18px;margin-left:auto}
+.views button{height:40px;color:var(--dim)}
+.views button:hover{color:var(--lit)}
+.views [aria-pressed=true]{color:var(--lit);font-weight:600;box-shadow:inset 0 -3px var(--lit)}
+.panel{padding:6px var(--gut) 18px;display:grid;gap:14px;border-bottom:1px solid var(--rail)}
+.wrap{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lab{display:block;margin-bottom:6px;color:var(--dim)}
+.check{display:inline-flex;gap:9px;align-items:center;height:40px;cursor:pointer}
+.check input{width:17px;height:17px;accent-color:var(--lit)}
+.chips{padding:10px var(--gut) 8px}
+.txt{height:40px;padding:0 4px;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;color:var(--dim)}
+.txt:hover{color:var(--lit)}
+
+/* key */
+.key{margin:6px var(--gut) 10px;padding:16px 18px;background:var(--seat);display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between}
+.key p{max-width:62ch}
+.key form{display:flex;gap:8px;flex:0 1 420px}
+.key input{background:var(--dark);max-width:none}
+.go{background:var(--lit);color:var(--ink);font-weight:600}
+.go:hover{background:#fff}
+.err{color:var(--bad)}
+
+.stale{margin:6px var(--gut) 10px;padding:12px 18px;background:var(--seat)}
+
+/* posters */
+main{padding:10px var(--gut) 60px;min-height:60vh}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(142px,17vw,214px),1fr));gap:34px clamp(12px,1.6vw,24px);align-items:start}
+.card{display:block;width:100%}
+.poster{position:relative;display:block;aspect-ratio:2/3;overflow:hidden;background:var(--seat);border-radius:2px;container-type:inline-size}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.poster img.in{opacity:1}
+.card .poster{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.card:hover .poster{transform:translateY(-5px)}
+/* title poster, for films TMDB does not know */
+.tp{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:8cqi;background:var(--a);color:var(--b)}
+.tp b{font-weight:760;font-stretch:66%;line-height:.92;letter-spacing:-.01em;font-size:var(--s);overflow-wrap:break-word;hyphens:auto}
+.tp i{font-style:normal;font-size:max(10px,6.4cqi);line-height:1.25}
+.tp.low{flex-direction:column-reverse}
+.tp::before{content:"";position:absolute;pointer-events:none;background:var(--c)}
+.tp.k0::before{width:120cqi;height:120cqi;border-radius:50%;left:28cqi;top:62cqi}
+.tp.k1::before{inset:auto 0 0;height:38%}
+.tp.k2::before{width:70cqi;height:70cqi;border-radius:50%;right:-18cqi;top:-14cqi}
+.tp.k3::before{inset:0 0 0 auto;width:7%}
+.tp>*{position:relative}
+.cap{display:block;padding-top:11px}
+.ttl{display:block;font-weight:600;font-size:16px;line-height:1.2;text-wrap:balance}
+.card:hover .ttl{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.next{display:block;margin-top:5px}
+.next b{font-weight:640}
+.small{display:block;font-size:13px;color:var(--dim);line-height:1.4}
+.end{display:flex;flex-wrap:wrap;gap:8px;padding-top:40px}
+.empty{padding:30px 0;max-width:52ch}
+.empty h2{font-weight:600;font-stretch:80%;font-size:30px;line-height:1.1;margin-bottom:8px}
+
+/* cinemas: a venue is as wide as its films, so small ones share a row */
+.halls{--w:clamp(132px,9.2vw,196px);--g:16px;display:flex;flex-wrap:wrap;gap:44px 56px}
+.hall{flex:0 1 auto;width:max(min(300px,100%),calc(var(--n)*var(--w) + (var(--n) - 1)*var(--g)));max-width:100%}
+.hall header{margin-bottom:12px}
+.hall h2,.hour h2{font-weight:600;font-stretch:80%;font-size:25px;line-height:1.15}
+.hall header span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shelf{display:flex;align-items:flex-start;gap:var(--g);overflow-x:auto;padding:6px 0 12px;scroll-snap-type:x proximity;scrollbar-color:var(--rail) transparent;scrollbar-width:thin}
+.shelf .card{flex:0 0 var(--w);scroll-snap-align:start}
+.shelf .ttl{font-size:15px}
+/* start times: each film once per hour */
+.hour{display:grid;grid-template-columns:92px 1fr;gap:12px;padding:20px 0 24px;border-top:1px solid var(--rail)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:24px 32px}
+.slot{display:grid;grid-template-columns:88px 1fr;gap:14px;align-items:start;width:100%}
+.slot .ttl{font-size:16.5px;margin-bottom:5px}
+.slot:hover .ttl{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.at{display:grid;grid-template-columns:46px 1fr;gap:0 6px;line-height:1.35;padding:1.5px 0}
+.at b{font-weight:640}
+.at i{font-style:normal;color:var(--dim);font-size:13px}
+
+/* opened film */
+dialog{border:0;padding:0;width:min(1040px,100vw);max-width:none;max-height:min(94dvh,1100px);background:var(--dark);color:var(--lit);overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgb(0 0 0/.78)}
+.back{position:relative;height:clamp(120px,30vw,330px);overflow:hidden;background:var(--seat)}
+.back img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;opacity:0;transition:opacity .4s}
+.back img.in{opacity:.8}
+.back::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(transparent,var(--dark))}
+.back.none{height:64px;background:none}
+.shut{position:sticky;top:12px;float:right;margin:12px 12px -52px 0;z-index:3;background:var(--dark)}
+.film{position:relative;display:grid;grid-template-columns:clamp(110px,23vw,230px) 1fr;gap:clamp(16px,3vw,34px);padding:0 clamp(16px,4vw,40px);margin-top:clamp(-150px,-12vw,-50px)}
+.back.none+.film{margin-top:0}
+.film h2{font-weight:660;font-stretch:72%;font-size:clamp(30px,5.4vw,58px);line-height:.96;text-wrap:balance}
+.about{align-self:end;display:grid;gap:9px}
+.about .over{max-width:62ch}
+.facts{display:flex;flex-wrap:wrap;gap:2px 16px}
+.score b{font-weight:640}
+.times{padding:24px clamp(16px,4vw,40px) 30px}
+.venue{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:8px clamp(16px,3vw,34px);padding:13px 0;border-top:1px solid var(--rail)}
+.venue h3{font-weight:600;font-size:15px}
+.shows{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px 12px}
+.show b{display:block;font-weight:640;font-size:20px;line-height:1.2}
+.show.past{color:var(--dim)}.show.past b{text-decoration:line-through;font-weight:400}
+.show span{display:block;font-size:13px;line-height:1.35}
+.dub{color:var(--lit)}
+.fix{margin-top:18px}
+.fix form{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.fix input{flex:1 1 220px}
+
+footer{padding:22px var(--gut) 40px;border-top:1px solid var(--rail);color:var(--dim);font-size:13.5px;display:grid;gap:8px}
+footer p{max-width:84ch}
+.tmdb{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.tmdb img{height:14px;width:auto}
+footer .txt{height:32px;padding:0}
+
+@media(max-width:640px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}
+ .day{flex:0 0 52px;padding:8px}
+ .day.word{flex:0 0 auto}
+ .bar{position:static}
+ .bar>.ctl{flex:1 1 auto;height:44px;font-size:16px}
+ input.ctl{flex-basis:100%!important;max-width:none}
+ .views{margin:0;width:100%}.views button{height:44px}
+ .venue{grid-template-columns:1fr}
+ .hour{grid-template-columns:1fr}
+ .halls{--w:138px}.hall{width:100%}
+ .film{grid-template-columns:104px 1fr}
+ .about .over{grid-column:1/-1}
+ dialog{height:100dvh;max-height:none;margin:0}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1 class="name">Brussels cinema</h1>
+  <h2 class="date" id="date" tabindex="-1"></h2>
+  <p id="sum" role="status"></p>
+  <div class="days" id="days" role="group" aria-label="Date"></div>
+</div>
+<div class="bar">
+  <input class="ctl" id="q" type="search" placeholder="Film or director" aria-label="Search film or director">
+  <select class="ctl" id="from" aria-label="Start time">
+    <option value="">Any time</option><option value="day">Before 17:00</option><option value="17:00">From 17:00</option><option value="19:00">From 19:00</option><option value="21:00">From 21:00</option>
+  </select>
+  <button class="ctl" id="nodub" aria-pressed="false">No French dubs</button>
+  <button class="ctl" id="more" aria-expanded="false" aria-controls="panel">Filters</button>
+  <div class="views" role="group" aria-label="View">
+    <button data-view="films">Films</button><button data-view="cinemas">Cinemas</button><button data-view="time">Start times</button>
+  </div>
+</div>
+<div class="panel" id="panel" hidden>
+  <div><span class="lab">Cinemas, pick one or more</span><div class="wrap" id="cinemas"></div></div>
+  <div class="wrap">
+    <select class="ctl" id="version" aria-label="Language">
+      <option value="">Any language</option><option value="noVF">No French dubs</option><option value="VO">Original version (VO)</option><option value="VF">Dubbed in French (VF)</option><option value="VN">Dubbed in Dutch (VN)</option><option value="NL">Dutch subtitles</option><option value="EN">English subtitles</option><option value="FR">French subtitles</option>
+    </select>
+    <select class="ctl" id="genre" aria-label="Genre"></select>
+    <select class="ctl" id="format" aria-label="Screen">
+      <option value="">Any screen</option><option>IMAX</option><option>Laser Ultra</option><option>ScreenX</option><option>4DX</option><option>3D</option>
+    </select>
+    <label class="check"><input type="checkbox" id="started"> Include today’s earlier screenings</label>
+  </div>
+</div>
+<div class="chips wrap" id="chips" hidden></div>
+<p class="stale" id="stale" hidden>A new cinema week has started since these listings were collected. Run “Update listings” in this folder, then reload the page.</p>
+<section class="key" id="key" hidden>
+  <p><b>Add your TMDB key to load the posters.</b> <span class="dim">Free at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>. The API key and the read access token both work. It is kept in this browser and sent only to TMDB.</span> <span class="err" id="keyerr" role="alert"></span></p>
+  <form id="keyform"><input class="ctl" id="keyin" type="password" autocomplete="off" spellcheck="false" placeholder="TMDB key" aria-label="TMDB key"><button class="ctl go">Load posters</button></form>
+</section>
+<main id="list"></main>
+<footer>
+  <p>French dub is VF at the cinema, Dutch dub is VN, everything else is the original version. “No subs listed” means Cinebel gives no subtitles, which is common for films in French.</p>
+  <p id="cover"></p>
+  <div class="tmdb"><a href="https://www.themoviedb.org" target="_blank" rel="noopener"><img alt="TMDB" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg"></a><span>Posters, stories and scores: this product uses the TMDB API but is not endorsed or certified by TMDB.</span></div>
+  <div class="wrap" id="keytools" hidden><button class="txt" id="rekey">Change TMDB key</button><button class="txt" id="forget">Forget key and saved posters</button></div>
+</footer>
+<dialog id="film" aria-labelledby="filmname"></dialog>
+
+<script src="listings.js"></script>
+<script src="posters.js"></script><!-- only the online version has this file: posters looked up in advance, so visitors need no key -->
+<script>
+'use strict';
+const DATA = window.LISTINGS;
+if (!DATA) { document.querySelector('.bar').hidden = true; document.getElementById('list').innerHTML = '<div class="empty"><h2>The listings file is missing</h2><p class="dim">Keep listings.js in the same folder as this page. If you opened the page from inside the zip, extract the whole folder first.</p></div>'; throw new Error('listings.js not found'); }
+const $ = (id) => document.getElementById(id);
+const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k !== null && k !== undefined && k !== '' && k !== false)); return e; };
+const btn = (cls, fn, ...kids) => { const b = h('button', cls, ...kids); b.type = 'button'; b.onclick = fn; return b; };
+const group = (rows, fn) => { const m = new Map(); for (const r of rows) { const k = fn(r); m.has(k) ? m.get(k).push(r) : m.set(k, [r]); } return [...m]; };
+const plain = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const many = (n, one) => `${n.toLocaleString('en')} ${one}${n === 1 ? '' : 's'}`;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
+
+/* ---------- data ---------- */
+const FILMS = new Map(DATA.films.map((f) => [f.film_id, f]));
+const VENUE = new Map(DATA.cinemas.map((c) => [c.cinema, c]));
+const ROWS = DATA.rows.map(([f, c, date, time, version, subtitles, format, note], id) => ({id, film_id: DATA.films[f].film_id, film: DATA.films[f].film, cinema: DATA.cinemas[c].cinema, date, time, at: `${date} ${time}`, version, subtitles, format, note}));
+
+/* ---------- dates and words ---------- */
+const brussels = () => new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Brussels', dateStyle: 'short', timeStyle: 'short'}).format(new Date()).replace(',', '');
+let now = brussels();
+const today = () => now.slice(0, 10);
+const D = (s) => new Date(s + 'T12:00:00Z');
+const df = (o) => { const f = new Intl.DateTimeFormat('en-GB', {timeZone: 'UTC', ...o}); return (s) => f.format(D(s)).replace(',', ''); };
+const long = df({weekday: 'long', day: 'numeric', month: 'long'}), short = df({weekday: 'short', day: 'numeric', month: 'short'}), wd = df({weekday: 'short'}), dm = df({day: 'numeric', month: 'short'});
+const plus = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const place = (c) => c.replace(/\s*\(.*\)$/, '').replace(/ Brussels$/, '');
+const lang = (s) => { const sub = s.subtitles ? `${s.subtitles} subs` : ''; return s.version === 'VO' ? sub || 'No subs listed' : [s.version === 'VF' ? 'French dub' : 'Dutch dub', sub].filter(Boolean).join(', '); };
+const mins = (m) => m ? (m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`) : '';
+const doubtful = (s) => s.cinema === 'Palace' && s.time === '09:00';
+const VERSION = {noVF: 'No French dubs', VO: 'Original version', VF: 'Dubbed in French', VN: 'Dubbed in Dutch', NL: 'Dutch subtitles', EN: 'English subtitles', FR: 'French subtitles'};
+const FROM = {day: 'Before 17:00', '17:00': 'From 17:00', '19:00': 'From 19:00', '21:00': 'From 21:00'};
+
+/* ---------- state ---------- */
+const NONE = {q: '', cinema: [], genre: '', version: '', format: '', from: '', started: false};
+const S = {...NONE, day: '', view: 'films'};
+let limit = 48;
+const set = (o) => { Object.assign(S, o); limit = 48; draw(); };
+const fits = () => {
+  const words = plain(S.q).split(/\s+/).filter(Boolean);
+  return ROWS.filter((s) => {
+    const f = FILMS.get(s.film_id);
+    if (s.date < today() || (!S.started && s.at < now)) return false;
+    if (S.cinema.length && !S.cinema.includes(s.cinema)) return false;
+    if (S.genre && !(f.genres || '').split(', ').includes(S.genre)) return false;
+    if (S.version === 'noVF') { if (s.version === 'VF') return false; }
+    else if (S.version && (S.version[0] === 'V' ? s.version !== S.version : !(s.subtitles || '').split('/').includes(S.version))) return false;
+    if (S.format && !(s.format || '').includes(S.format)) return false;
+    if (S.from && (S.from === 'day' ? s.time >= '17:00' : s.time < S.from)) return false;
+    if (!words.length) return true;
+    const t = plain([f.film, f.also_known_as, f.director].join(' '));
+    return words.every((w) => t.includes(w));
+  });
+};
+const active = () => [
+  S.q && {t: `“${S.q}”`, off: {q: ''}, bar: 1}, S.from && {t: FROM[S.from], off: {from: ''}, bar: 1},
+  ...S.cinema.map((c) => ({t: place(c), off: {cinema: S.cinema.filter((x) => x !== c)}})),
+  S.version && {t: VERSION[S.version], off: {version: ''}, bar: S.version === 'noVF'},
+  S.genre && {t: S.genre, off: {genre: ''}}, S.format && {t: S.format, off: {format: ''}}, S.started && {t: 'Earlier screenings too', off: {started: false}}].filter(Boolean);
+
+/* ---------- TMDB ---------- */
+const API = 'https://api.themoviedb.org/3', IMG = 'https://image.tmdb.org/t/p/';
+const SHARED = window.POSTERS;
+let key = SHARED ? '' : store.get('kino.tmdb.key', ''), known = SHARED || store.get('kino.tmdb.films', {});
+const DAY = 864e5, waiting = new Map(); let running = 0, stopped = false, queue = [], saveTimer;
+class BadKey extends Error {}
+const call = async (path, params = {}, tries = 3) => {
+  const u = new URL(API + path), o = {headers: {accept: 'application/json'}};
+  for (const k in params) if (params[k]) u.searchParams.set(k, params[k]);
+  if (key.startsWith('eyJ')) o.headers.Authorization = `Bearer ${key}`; else u.searchParams.set('api_key', key);
+  const r = await fetch(u, o);
+  if (r.status === 401) throw new BadKey();
+  if (r.status === 429 && tries) { await new Promise((ok) => setTimeout(ok, 1000 * (+r.headers.get('retry-after') || 2))); return call(path, params, tries - 1); }
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`TMDB ${r.status}`);
+  return r.json();
+};
+const norm = (s) => plain(s).replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const lev = (a, b) => { let p = Array.from({length: b.length + 1}, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; } return p[b.length]; };
+const near = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && lev(a, b) <= (Math.min(a.length, b.length) >= 7 ? 2 : 1));   /* Zviagintsev / Zvyagintsev */
+const samePerson = (a, b) => { const x = norm(a).split(' '), y = norm(b).split(' '); return y.some((t) => near(t, x.at(-1))) || x.some((t) => near(t, y.at(-1))); };
+const titles = (f) => [f.film, ...(f.also_known_as || '').split(' / ')].filter((t) => t && t !== 'Short film compilation');
+const pack = (d) => ({id: d.id, p: d.poster_path || '', b: d.backdrop_path || '', o: d.overview || '', r: d.vote_average || 0, n: d.vote_count || 0, m: d.runtime || 0,
+  t: (d.videos?.results || []).find((v) => v.site === 'YouTube' && v.type === 'Trailer')?.key || '', c: (d.credits?.cast || []).slice(0, 4).map((x) => x.name), at: Date.now()});
+const details = (id) => call(`/movie/${id}`, {language: 'en-US', append_to_response: 'credits,videos'});
+/* Search by every title Cinebel gives, then let the director decide. No agreement = no poster, rather than a wrong one. */
+const lookUp = async (f) => {
+  if (!f.director) return null;
+  const want = titles(f).map(norm), seen = new Map();
+  const score = (m) => { const t = [m.title, m.original_title].map(norm), y = +(m.release_date || '').slice(0, 4), gap = y && f.year ? Math.abs(y - f.year) : 1;
+    return (t.some((x) => want.includes(x)) ? 3 : t.some((x) => want.some((w) => w.includes(x) || x.includes(w))) ? 1 : 0) + (gap === 0 ? 2 : gap === 1 ? 1 : gap > 2 ? -2 : 0); };
+  const tried = new Set();
+  for (const year of [f.year, null]) {
+    for (const q of titles(f)) for (const m of (await call('/search/movie', {query: q, year, include_adult: 'false', language: 'en-US'}))?.results || []) seen.set(m.id, m);
+    for (const m of [...seen.values()].filter((x) => !tried.has(x.id)).sort((a, b) => score(b) - score(a)).slice(0, 3)) {
+      if (score(m) < 1) break;
+      tried.add(m.id);
+      const d = await details(m.id); if (!d) continue;
+      const who = (d.credits?.crew || []).filter((x) => x.job === 'Director').map((x) => x.name), mine = f.director.replace(/ and others$/, '');
+      if (who.some((w) => samePerson(w, mine)) || (!who.length && score(m) === 5)) return pack(d);
+    }
+  }
+  return null;
+};
+const fresh = (id) => { const k = known[id]; return k && (k.fixed || Date.now() - k.at < (k.id ? 30 : 3) * DAY); };
+const info = (id) => known[id]?.id ? known[id] : null;
+const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.set('kino.tmdb.films', known), 400); };
+const want = (id, front) => {
+  if (!key || stopped || fresh(id)) return Promise.resolve();
+  if (waiting.has(id)) { if (front && queue.includes(id)) queue = [id, ...queue.filter((x) => x !== id)]; return waiting.get(id).promise; }
+  const w = {}; w.promise = new Promise((ok) => { w.done = ok; }); waiting.set(id, w);
+  front ? queue.unshift(id) : queue.push(id); pump(); return w.promise;
+};
+const pump = () => { while (running < 5 && queue.length && !stopped) { const id = queue.shift(); running++;
+  lookUp(FILMS.get(id)).then((r) => { known[id] = r || {at: Date.now()}; save(); dress(id); })
+    .catch((e) => { if (e instanceof BadKey) { if (!stopped) { stopped = true; askKey('TMDB did not accept that key. Check it and try again.'); } } else console.warn(FILMS.get(id).film, e); })
+    .finally(() => { running--; waiting.get(id)?.done(); waiting.delete(id); if (stopped) { queue.forEach((x) => waiting.get(x)?.done()); queue = []; waiting.clear(); } pump(); }); } };
+let blocked = false; addEventListener('securitypolicyviolation', () => { blocked = true; });   /* a preview that forbids other sites */
+const inPreview = () => { try { return self !== top; } catch { return true; } };
+const PREVIEW = 'This is a preview, and it blocks TMDB. Download the file and open it from your Downloads folder in Chrome, Edge or Firefox. The key works there.';
+const askKey = (msg = '') => { $('key').hidden = false; $('keyerr').textContent = msg; $('keytools').hidden = true; };
+
+/* ---------- posters ---------- */
+const INKS = [['#d8432e', '#fff3e4', '#b52f1d'], ['#1d3fae', '#f3efe2', '#3158d4'], ['#e7dfcc', '#1b1b1b', '#d95f38'], ['#0f5c4c', '#f2ead6', '#0a4438'], ['#f0b429', '#231a08', '#e08a1c'], ['#5b2a6b', '#f6e3ee', '#7d3d90'], ['#20232b', '#f0ede4', '#c23b3b'], ['#9fc3d9', '#10222e', '#f3efe4']];
+const hash = (s) => { let n = 7; for (const c of s) n = (n * 31 + c.codePointAt(0)) >>> 0; return n; };
+const titlePoster = (f) => {
+  const n = hash(f.film_id + f.film), [a, b, c] = INKS[n % INKS.length], word = Math.max(...f.film.split(/[\s-]+/).map((w) => w.length)), len = f.film.length;
+  const t = h('span', `tp k${(n >> 4) % 4}${(n >> 7) % 2 ? ' low' : ''}`, h('b', '', f.film), h('i', '', [f.director, f.year].filter(Boolean).join(', ')));
+  const size = Math.min(30, 165 / word, len > 60 ? 11 : len > 34 ? 14 : len > 20 ? 19 : 30);
+  t.style.cssText = `--a:${a};--b:${b};--c:${c};--s:${size.toFixed(1)}cqi`; t.setAttribute('aria-hidden', 'true'); return t;
+};
+const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { seen.unobserve(e.target); want(e.target.dataset.f); } }), {rootMargin: '500px'});
+const paint = (el) => {
+  const i = info(el.dataset.f); if (!i?.p || el.querySelector('img')) return;
+  const img = new Image(); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+  img.onload = () => img.classList.add('in'); img.onerror = () => img.remove();
+  img.src = `${IMG}${el.dataset.size}${i.p}`; el.append(img);
+};
+const poster = (id, size = 'w342') => { const p = h('span', 'poster', titlePoster(FILMS.get(id))); p.dataset.f = id; p.dataset.size = size; paint(p); if (!fresh(id)) seen.observe(p); return p; };
+const dress = (id) => { document.querySelectorAll(`.poster[data-f="${id}"]`).forEach((p) => { if (!info(id)?.p) p.querySelector('img')?.remove(); paint(p); }); if (openFilm?.id === id) fillAbout(); };
+
+/* ---------- page ---------- */
+const byWeight = (a, b) => b[1].length - a[1].length || (a[1][0].at < b[1][0].at ? -1 : a[1][0].at > b[1][0].at ? 1 : 0) || a[1][0].film.localeCompare(b[1][0].film);
+const nextLine = (s, all, noPlace) => h('span', 'next', h('b', '', all ? `${s.date === today() ? 'Today' : short(s.date)} ${s.time}` : s.time), noPlace ? null : ` ${place(s.cinema)}`);
+const card = (id, rows, all, size) => {
+  const n = rows.length, at = new Set(rows.map((r) => r.cinema)).size, coming = rows.find((r) => r.at >= now) || rows[0];
+  return btn('card', () => show(id), poster(id, size), h('span', 'cap', h('span', 'ttl', rows[0].film), nextLine(coming, all),
+    h('span', 'small', lang(coming) + (coming.format ? `, ${coming.format}` : '')), n > 1 ? h('span', 'small', `${n} times at ${many(at, 'cinema')}`) : null));
+};
+let shownDay = '', order = [];
+function draw() {
+  now = brussels();
+  const all = fits(), byDay = new Map(group(all, (r) => r.date)), first = [...byDay.keys()][0];
+  if (S.day && S.day !== 'all' && S.day < today()) S.day = '';
+  const on = S.day || first || 'all', every = on === 'all', rows = every ? all : byDay.get(on) || [];
+  shownDay = on;
+  /* heading */
+  $('date').textContent = every ? 'All dates' : long(on);
+  const nf = new Set(rows.map((r) => r.film_id)).size, act = active();
+  $('sum').textContent = `${!every && on === today() && !S.started ? `From ${now.slice(11)}: ` : ''}${many(nf, 'film')}, ${many(rows.length, 'screening')}, ${many(new Set(rows.map((r) => r.cinema)).size, 'cinema')}` + (!S.day && !every && on !== today() ? `. ${act.length ? 'Nothing fits today, this is the first date that does.' : 'Nothing is left today, this is the next date.'}` : '');
+  /* dates */
+  const strip = Array.from({length: 8}, (_, i) => plus(today(), i)), late = [...byDay].filter(([d]) => d > strip[7]), isLate = !every && on > strip[7];
+  const focus = document.activeElement?.dataset?.k;
+  const dayBtn = (d) => { const n = new Set((byDay.get(d) || []).map((r) => r.film_id)).size, b = btn('day', () => set({day: d}), d === today() ? 'Today' : wd(d), h('b', '', dm(d).split(' ')[0])); b.dataset.k = d; b.disabled = !n && d !== on; b.setAttribute('aria-pressed', d === on); b.setAttribute('aria-label', `${long(d)}, ${many(n, 'film')}`); return b; };
+  const sel = h('select', '', new Option('Later dates', ''), ...late.map(([d, r]) => new Option(`${short(d)}, ${many(new Set(r.map((x) => x.film_id)).size, 'film')}`, d))); sel.setAttribute('aria-label', 'Later dates'); sel.value = isLate ? on : ''; sel.dataset.k = 'late'; sel.onchange = () => sel.value && set({day: sel.value});
+  const later = h('label', 'day word later', isLate ? wd(on) : 'Later', h('b', '', isLate ? dm(on) : many(late.length, 'date')), sel); later.setAttribute('aria-pressed', isLate); if (isLate) { later.style.cssText = 'background:var(--lit);color:var(--ink)'; }
+  const allB = btn('day word', () => set({day: 'all'}), 'All', h('b', '', 'dates')); allB.dataset.k = 'all'; allB.setAttribute('aria-pressed', every);
+  $('days').replaceChildren(...strip.map(dayBtn), later, allB);
+  if (focus) document.querySelector(`[data-k="${focus}"]`)?.focus({preventScroll: true});
+  const wed = plus(today(), -((D(today()).getUTCDay() + 4) % 7)); if (SHARED) $('stale').textContent = `These listings were last refreshed on ${long(DATA.collected)}, so times may have changed.`; $('stale').hidden = DATA.collected >= (SHARED ? plus(today(), -2) : wed);   /* the programme changes on Wednesday */
+  /* controls */
+  if (document.activeElement !== $('q')) $('q').value = S.q; $('q').classList.toggle('on', !!S.q);
+  for (const k of ['from', 'version', 'genre', 'format']) { $(k).value = S[k]; $(k).classList.toggle('on', !!S[k]); }
+  $('started').checked = S.started; $('nodub').setAttribute('aria-pressed', S.version === 'noVF');
+  document.querySelectorAll('#cinemas button').forEach((b) => b.setAttribute('aria-pressed', S.cinema.includes(b.dataset.c)));
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === S.view));
+  const hid = act.filter((a) => !a.bar); $('more').textContent = hid.length ? `Filters (${hid.length})` : 'Filters'; $('more').classList.toggle('on', !!hid.length);
+  $('chips').hidden = !act.length; $('chips').replaceChildren(...hid.map((a) => { const b = btn('ctl on', () => set(a.off), `${a.t}  ×`); b.setAttribute('aria-label', `Remove filter: ${a.t}`); return b; }), btn('txt', () => set({...NONE}), 'Clear filters'));
+  /* list */
+  const list = $('list'), end = h('div', 'end'), after = [...byDay.keys()].find((d) => !every && d > on), jump = (d) => { set({day: d}); scrollTo({top: 0}); $('date').focus({preventScroll: true}); };
+  if (!rows.length) {
+    const out = !ROWS.some((r) => r.date >= today()), hop = after || first;
+    list.replaceChildren(h('div', 'empty', h('h2', '', out ? 'These listings have run out' : act.length ? 'Nothing fits' : 'Nothing left on this date'), h('p', 'dim', out ? (SHARED ? 'New ones appear after the next refresh.' : 'Run “Update listings” in this folder, then reload the page.') : 'Remove a filter, or try another date.'),
+      h('div', 'end', !out && hop ? btn('ctl go', () => jump(hop), `Go to ${long(hop)}`) : null, act.length ? btn('ctl', () => set({...NONE}), 'Clear filters') : null))); order = []; return;
+  }
+  const films = group(rows, (r) => r.film_id).sort(byWeight);
+  if (S.view === 'cinemas') {
+    order = []; list.replaceChildren(h('div', 'halls', ...group(rows, (r) => r.cinema).sort((a, b) => a[0].localeCompare(b[0])).map(([c, r]) => {
+      const fs = group(r, (x) => x.film_id).sort(byWeight); order.push(...fs.map(([id]) => id));
+      const hall = h('section', 'hall', h('header', '', h('h2', '', c), h('span', 'dim', `${VENUE.get(c).address}. ${many(fs.length, 'film')}`)), h('div', 'shelf', ...fs.map(([id, z]) => {
+        const t = z.filter((x) => x.at >= now), use = t.length ? t : z;
+        return btn('card', () => show(id), poster(id, 'w185'), h('span', 'cap', h('span', 'ttl', z[0].film), every ? nextLine(use[0], true, true) : h('span', 'next', h('b', '', [...new Set(use.map((x) => x.time))].slice(0, 4).join('  '))), h('span', 'small', use.length > 4 || every && use.length > 1 ? `${many(use.length, 'screening')}` : lang(use[0]))));
+      }))); hall.style.setProperty('--n', fs.length); return hall;
+    })), end);
+  } else if (S.view === 'time') {
+    let left = limit, hiddenFilms = 0; order = [];
+    const parts = group(rows, (r) => every ? r.date : r.time.slice(0, 2)).map(([k, r]) => {
+      const each = group(r, (x) => x.film_id), use = each.slice(0, Math.max(0, left)); left -= use.length; hiddenFilms += each.length - use.length; order.push(...use.map(([id]) => id));
+      return use.length ? h('section', 'hour', h('h2', '', every ? short(k) : `${k}:00`), h('div', 'slots', ...use.map(([id, z]) => btn('slot', () => show(id, z[0].date), poster(id, 'w185'),
+        h('span', '', h('span', 'ttl', z[0].film), ...z.slice(0, 7).map((s) => h('span', 'at', h('b', '', s.time), h('span', '', place(s.cinema), ' ', h('i', '', lang(s) + (s.format ? `, ${s.format}` : ''))))), z.length > 7 ? h('span', 'small', `${z.length - 7} more`) : null))))) : null;
+    });
+    list.replaceChildren(...parts.filter(Boolean), end);
+    if (hiddenFilms) end.append(btn('ctl', () => { limit += 48; draw(); }, `Show more (${hiddenFilms.toLocaleString('en')} left)`));
+  } else {
+    order = films.map(([id]) => id);
+    list.replaceChildren(h('div', 'grid', ...films.slice(0, limit).map(([id, r]) => card(id, r, every))), end);
+    if (films.length > limit) end.append(btn('ctl', () => { limit += 48; draw(); }, `Show more (${films.length - limit} left)`));
+  }
+  order = [...new Set(order)];
+  if (after) end.append(btn('ctl', () => jump(after), `Next: ${long(after)}`));
+}
+
+/* ---------- opened film ---------- */
+let openFilm = null;
+const dlg = $('film');
+const show = (id, date) => { openFilm = {id, date: date || (shownDay === 'all' ? '' : shownDay), all: false}; drawFilm(); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; want(id, true); };
+function fillAbout() {
+  const f = FILMS.get(openFilm.id), i = info(openFilm.id), a = dlg.querySelector('.about'), b = dlg.querySelector('.back'); if (!a) return;
+  b.classList.toggle('none', !i?.b); b.replaceChildren();
+  if (i?.b) { const im = new Image(); im.alt = ''; im.onload = () => im.classList.add('in'); im.src = `${IMG}w1280${i.b}`; b.append(im); }
+  const ext = (url, t) => { const x = h('a', '', t); x.href = url; x.target = '_blank'; x.rel = 'noopener'; return x; };
+  const name = h('h2', '', f.film); name.id = 'filmname';
+  a.replaceChildren(name, h('p', 'dim', [f.also_known_as, f.director, f.country, f.year].filter(Boolean).join(', ')),
+    h('div', 'facts', ...[mins(f.minutes || i?.m), f.age, f.genres].filter(Boolean).map((t) => h('span', '', t)), i && i.n >= 20 ? h('span', 'score', h('b', '', i.r.toFixed(1)), ` on TMDB, ${many(i.n, 'vote')}`) : null),
+    i?.o ? h('p', 'over', i.o) : null, i?.c?.length ? h('p', 'dim', `With ${i.c.join(', ')}`) : null,
+    h('div', 'facts', i?.t && /^[\w-]+$/.test(i.t) ? ext(`https://www.youtube.com/watch?v=${i.t}`, 'Trailer') : null, i ? ext(`https://www.themoviedb.org/movie/${i.id}`, 'TMDB') : null, ext(f.link, 'Cinebel')));
+}
+function drawFilm() {
+  const {id} = openFilm, all = fits().filter((r) => r.film_id === id), base = all.length ? all : ROWS.filter((r) => r.film_id === id && r.at >= now), days = group(base, (r) => r.date);
+  const on = days.some(([d]) => d === openFilm.date) ? openFilm.date : days[0]?.[0], rows = days.find(([d]) => d === on)?.[1] || [], hidden = ROWS.filter((r) => r.film_id === id && r.date === on && (S.started || r.at >= now)).length - rows.length;
+  const chips = h('div', 'wrap', ...days.map(([d, r]) => { const b = btn('ctl', () => { openFilm.date = d; const y = dlg.scrollTop; drawFilm(); dlg.scrollTop = y; dlg.querySelector(`[data-d="${d}"]`)?.focus({preventScroll: true}); }, d === today() ? 'Today' : short(d)); b.dataset.d = d; b.setAttribute('aria-pressed', d === on); b.setAttribute('aria-label', `${long(d)}, ${many(r.length, 'screening')}`); return b; }));
+  const venues = group(rows, (r) => r.cinema).sort((a, b) => a[0].localeCompare(b[0])).map(([c, r]) => h('div', 'venue', h('div', '', h('h3', '', c), h('p', 'small', VENUE.get(c).address)), h('div', 'shows', ...r.map((s) => {
+    const e = h('div', 'show' + (s.at < now ? ' past' : ''), h('b', '', s.time), s.at < now ? h('span', 'sr', 'started') : null, h('span', s.version === 'VO' ? 'dim' : 'dub', lang(s)), s.format ? h('span', '', s.format) : null, doubtful(s) ? h('span', '', 'Check this time') : null, s.note ? h('span', 'dim', s.note) : null);
+    if (s.note) e.style.gridColumn = 'span 2'; return e; }))));
+  const fix = h('div', 'fix'), closed = () => fix.replaceChildren(btn('txt', opened, info(id) ? 'Wrong poster?' : 'Add a poster from TMDB')), opened = () => {
+    const inp = h('input', 'ctl'), msg = h('p', 'err'); inp.placeholder = 'Link to the film on themoviedb.org'; inp.setAttribute('aria-label', inp.placeholder);
+    const form = h('form', '', inp, h('button', 'ctl go', 'Use this film'), info(id) ? btn('ctl', () => { known[id] = {at: Date.now(), fixed: true}; save(); dress(id); closed(); }, 'Use the title poster') : null);
+    form.onsubmit = async (e) => { e.preventDefault(); const n = inp.value.match(/(?:movie\/|^\s*)(\d+)/)?.[1]; if (!n) { msg.textContent = 'That link has no film number in it.'; return; }
+      try { const d = await details(n); if (!d) { msg.textContent = 'TMDB has no film at that link.'; return; } dlg.querySelectorAll('.poster img').forEach((x) => x.remove()); document.querySelectorAll(`.poster[data-f="${id}"] img`).forEach((x) => x.remove()); known[id] = {...pack(d), fixed: true}; save(); dress(id); closed(); } catch { msg.textContent = 'TMDB could not be reached. Try again.'; } };
+    fix.replaceChildren(form, msg); inp.focus(); };
+  if (key) closed();
+  dlg.replaceChildren(btn('ctl shut', () => dlg.close(), 'Close'), h('div', 'back none'), h('div', 'film', poster(id, 'w500'), h('div', 'about')),
+    h('div', 'times', chips, h('div', '', ...venues), hidden > 0 ? h('p', 'small', `${many(hidden, 'more screening')} on this date ${hidden === 1 ? 'does' : 'do'} not fit your filters.`) : null, fix));
+  dlg.querySelector('.wrap').style.marginBottom = '16px'; fillAbout();
+}
+dlg.addEventListener('close', () => { openFilm = null; });
+dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('keydown', (e) => { if (e.target.matches('input') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const i = order.indexOf(openFilm.id), n = order[i + (e.key === 'ArrowRight' ? 1 : -1)]; if (i >= 0 && n) { e.preventDefault(); show(n); dlg.querySelector('.shut').focus(); } });
+
+/* ---------- controls ---------- */
+$('genre').append(new Option('Any genre', ''), ...[...new Set(DATA.films.flatMap((f) => (f.genres || '').split(', ')).filter(Boolean))].sort().map((g) => new Option(g, g)));
+$('cinemas').append(...DATA.cinemas.map((c) => c.cinema).sort().map((c) => { const b = btn('ctl', () => set({cinema: S.cinema.includes(c) ? S.cinema.filter((x) => x !== c) : [...S.cinema, c]}), place(c)); b.dataset.c = c; return b; }));
+let typing; $('q').oninput = () => { clearTimeout(typing); typing = setTimeout(() => set({q: $('q').value}), 150); };
+for (const k of ['from', 'version', 'genre', 'format']) $(k).onchange = () => set({[k]: $(k).value});
+$('nodub').onclick = () => set({version: S.version === 'noVF' ? '' : 'noVF'});
+$('started').onchange = () => set({started: $('started').checked});
+$('more').onclick = () => { const p = $('panel'); p.hidden = !p.hidden; $('more').setAttribute('aria-expanded', !p.hidden); };
+document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => set({view: b.dataset.view}); });
+$('keyform').onsubmit = async (e) => {
+  e.preventDefault(); const v = $('keyin').value.trim(); if (!v) return;
+  key = v; stopped = false; $('keyerr').textContent = '';
+  try { await call('/configuration'); store.set('kino.tmdb.key', key); $('keyin').value = ''; $('key').hidden = true; $('keytools').hidden = false; draw(); }
+  catch (x) { key = ''; await new Promise((ok) => setTimeout(ok, 100)); $('keyerr').textContent = x instanceof BadKey ? 'TMDB did not accept that key. Check it and try again.' : blocked || inPreview() ? PREVIEW : `TMDB could not be reached (${x.message}). An ad blocker or VPN can cause this: allow api.themoviedb.org and try again.`; }
+};
+$('rekey').onclick = () => { askKey(); $('key').scrollIntoView({block: 'center'}); $('keyin').focus(); };
+$('forget').onclick = () => { key = ''; known = {}; store.del('kino.tmdb.key'); store.del('kino.tmdb.films'); askKey(); draw(); };
+const last = ROWS.at(-1).date;
+$('cover').textContent = `Listings from Cinebel, collected ${long(DATA.collected)}, running to ${long(last)}. Most cinemas publish one week at a time, Wednesday to Tuesday, so later dates are mostly special screenings. ${DATA.empty?.length ? `Nothing was listed for ${DATA.empty.join(' and ')}. ` : ''}Cinema RITCS is not covered. Palace’s 09:00 entries look like placeholders. Check the time with the cinema before you go.`;
+if (key) $('keytools').hidden = false; else if (!SHARED) askKey(inPreview() ? PREVIEW : '');
+draw();
+setInterval(() => { const t = brussels(); if (t !== now && !dlg.open && !document.activeElement?.matches('input,select')) { const y = scrollY; const l = limit; draw(); limit = l; scrollTo(0, y); } }, 300000);
+</script>
+</body>
+</html>
