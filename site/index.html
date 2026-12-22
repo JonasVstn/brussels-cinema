@@ -187,7 +187,7 @@ footer .txt{height:32px;padding:0}
   <button class="ctl" id="nodub" aria-pressed="false">No French dubs</button>
   <button class="ctl" id="more" aria-expanded="false" aria-controls="panel">Filters</button>
   <div class="views" role="group" aria-label="View">
-    <button data-view="films">Films</button><button data-view="cinemas">Cinemas</button><button data-view="time">Start times</button>
+    <button data-view="films">Films</button><button data-view="older">Older films</button><button data-view="cinemas">Cinemas</button><button data-view="time">Start times</button>
   </div>
 </div>
 <div class="panel" id="panel" hidden>
@@ -248,6 +248,10 @@ const plus = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); retur
 const place = (c) => c.replace(/\s*\(.*\)$/, '').replace(/ Brussels$/, '');
 const lang = (s) => { const sub = s.subtitles ? `${s.subtitles} subs` : ''; return s.version === 'VO' ? sub || 'No subs listed' : [s.version === 'VF' ? 'French dub' : 'Dutch dub', sub].filter(Boolean).join(', '); };
 const mins = (m) => m ? (m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`) : '';
+/* Older films: made well before the current season, so back on screen rather than new. The cut-off is 18 months ago, so it does not jump on 1 January. */
+const cutoff = () => D(plus(today(), -548)).getUTCFullYear() - 1;
+const MUSEUM = 'CinéBrel (Fondation Jacques Brel)';   /* plays the same Brel films every day, not a rescreening */
+const older = (s) => { const y = FILMS.get(s.film_id).year; return !!y && y <= cutoff() && s.cinema !== MUSEUM; };
 const doubtful = (s) => s.cinema === 'Palace' && s.time === '09:00';
 const VERSION = {noVF: 'No French dubs', VO: 'Original version', VF: 'Dubbed in French', VN: 'Dubbed in Dutch', NL: 'Dutch subtitles', EN: 'English subtitles', FR: 'French subtitles'};
 const FROM = {day: 'Before 17:00', '17:00': 'From 17:00', '19:00': 'From 19:00', '21:00': 'From 21:00'};
@@ -262,6 +266,7 @@ const fits = () => {
   return ROWS.filter((s) => {
     const f = FILMS.get(s.film_id);
     if (s.date < today() || (!S.started && s.at < now)) return false;
+    if (S.view === 'older' && !older(s)) return false;
     if (S.cinema.length && !S.cinema.includes(s.cinema)) return false;
     if (S.genre && !(f.genres || '').split(', ').includes(S.genre)) return false;
     if (S.version === 'noVF') { if (s.version === 'VF') return false; }
@@ -365,10 +370,10 @@ const byWeight = (a, b) => b[1].length - a[1].length || (a[1][0].at < b[1][0].at
 const nextLine = (s, all, noPlace) => h('span', 'next', h('b', '', all ? `${s.date === today() ? 'Today' : short(s.date)} ${s.time}` : s.time), noPlace ? null : ` ${place(s.cinema)}`);
 const card = (id, rows, all, size) => {
   const n = rows.length, at = new Set(rows.map((r) => r.cinema)).size, coming = rows.find((r) => r.at >= now) || rows[0];
-  return btn('card', () => show(id), poster(id, size), h('span', 'cap', h('span', 'ttl', rows[0].film), nextLine(coming, all),
+  return btn('card', () => show(id), poster(id, size), h('span', 'cap', h('span', 'ttl', rows[0].film), S.view === 'older' ? h('span', 'small', [FILMS.get(id).year, FILMS.get(id).director].filter(Boolean).join(', ')) : null, nextLine(coming, all),
     h('span', 'small', lang(coming) + (coming.format ? `, ${coming.format}` : '')), n > 1 ? h('span', 'small', `${n} times at ${many(at, 'cinema')}`) : null));
 };
-let shownDay = '', order = [];
+let shownDay = '', order = [], dayBefore = '';
 function draw() {
   now = brussels();
   const all = fits(), byDay = new Map(group(all, (r) => r.date)), first = [...byDay.keys()][0];
@@ -378,7 +383,7 @@ function draw() {
   /* heading */
   $('date').textContent = every ? 'All dates' : long(on);
   const nf = new Set(rows.map((r) => r.film_id)).size, act = active();
-  $('sum').textContent = `${!every && on === today() && !S.started ? `From ${now.slice(11)}: ` : ''}${many(nf, 'film')}, ${many(rows.length, 'screening')}, ${many(new Set(rows.map((r) => r.cinema)).size, 'cinema')}` + (!S.day && !every && on !== today() ? `. ${act.length ? 'Nothing fits today, this is the first date that does.' : 'Nothing is left today, this is the next date.'}` : '');
+  $('sum').textContent = `${S.view === 'older' ? `Made in ${cutoff()} or earlier. ` : ''}${!every && on === today() && !S.started ? `From ${now.slice(11)}: ` : ''}${many(nf, 'film')}, ${many(rows.length, 'screening')}, ${many(new Set(rows.map((r) => r.cinema)).size, 'cinema')}` + (!S.day && !every && on !== today() ? `. ${act.length ? 'Nothing fits today, this is the first date that does.' : 'Nothing is left today, this is the next date.'}` : '');
   /* dates */
   const strip = Array.from({length: 8}, (_, i) => plus(today(), i)), late = [...byDay].filter(([d]) => d > strip[7]), isLate = !every && on > strip[7];
   const focus = document.activeElement?.dataset?.k;
@@ -404,7 +409,7 @@ function draw() {
     list.replaceChildren(h('div', 'empty', h('h2', '', out ? 'These listings have run out' : act.length ? 'Nothing fits' : 'Nothing left on this date'), h('p', 'dim', out ? (SHARED ? 'New ones appear after the next refresh.' : 'Run “Update listings” in this folder, then reload the page.') : 'Remove a filter, or try another date.'),
       h('div', 'end', !out && hop ? btn('ctl go', () => jump(hop), `Go to ${long(hop)}`) : null, act.length ? btn('ctl', () => set({...NONE}), 'Clear filters') : null))); order = []; return;
   }
-  const films = group(rows, (r) => r.film_id).sort(byWeight);
+  const films = group(rows, (r) => r.film_id); if (S.view !== 'older') films.sort(byWeight);   /* older films stay in order of the next screening */
   if (S.view === 'cinemas') {
     order = []; list.replaceChildren(h('div', 'halls', ...group(rows, (r) => r.cinema).sort((a, b) => a[0].localeCompare(b[0])).map(([c, r]) => {
       const fs = group(r, (x) => x.film_id).sort(byWeight); order.push(...fs.map(([id]) => id));
@@ -476,7 +481,11 @@ for (const k of ['from', 'version', 'genre', 'format']) $(k).onchange = () => se
 $('nodub').onclick = () => set({version: S.version === 'noVF' ? '' : 'noVF'});
 $('started').onchange = () => set({started: $('started').checked});
 $('more').onclick = () => { const p = $('panel'); p.hidden = !p.hidden; $('more').setAttribute('aria-expanded', !p.hidden); };
-document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => set({view: b.dataset.view}); });
+document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => {
+  const v = b.dataset.view; if (v === S.view) return;
+  /* older films play once or twice, so that tab opens on all dates; leaving it brings your date back */
+  if (v === 'older') { dayBefore = S.day; set({view: v, day: 'all'}); } else set({view: v, ...(S.view === 'older' && S.day === 'all' ? {day: dayBefore} : {})});
+}; });
 $('keyform').onsubmit = async (e) => {
   e.preventDefault(); const v = $('keyin').value.trim(); if (!v) return;
   key = v; stopped = false; $('keyerr').textContent = '';
